@@ -2,16 +2,23 @@
 // Bump CACHE_NAME when the precache list or this strategy changes.
 // Network responses from Supabase (and any other origin) are never stored.
 
-const CACHE_NAME = 'home-schooling-shell-v1';
+const CACHE_NAME = 'home-schooling-shell-v2';
 
 function precacheUrls() {
   return [
     './',
     './index.html',
+    './app.css',
+    './school.css',
     './documents.css',
     './documents.js',
     './lesson-documents.js',
+    './hub-core.js',
+    './hub-sync.js',
+    './school.js',
+    './app.js',
     './pwa.js',
+    './vendor/supabase.js',
     './vendor/hs-editor.js',
     './favicon.svg',
     './manifest.webmanifest',
@@ -158,4 +165,31 @@ self.addEventListener('message', (event) => {
 self.addEventListener('fetch', (event) => {
   if (!shouldCacheRequest(event.request)) return;
   event.respondWith(networkFirst(event.request));
+});
+
+// Lesson reminders sent by the server.
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (error) { data = {}; }
+  event.waitUntil(self.registration.showNotification(data.title || 'Lesson reminder', {
+    body: data.body || '',
+    tag: data.tag || 'lesson',
+    icon: './icons/icon-192.png',
+    data: { task: typeof data.task === 'string' ? data.task : '' },
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const task = event.notification.data && event.notification.data.task;
+  const target = new URL(task ? './#task=' + encodeURIComponent(task) : './', self.registration.scope).href;
+  event.waitUntil((async () => {
+    const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    if (open.length) {
+      await open[0].focus();
+      open[0].postMessage({ type: 'OPEN_TASK', task });
+      return;
+    }
+    await self.clients.openWindow(target);
+  })());
 });
