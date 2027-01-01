@@ -58,7 +58,7 @@ test('lesson labels stay on the tasks the caller can already see', () => {
 });
 
 test('the lesson modal and document view are wired to the link helper', () => {
-  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const html = ['index.html', 'app.js', 'app.css'].map(file => readFileSync(new URL('../' + file, import.meta.url), 'utf8')).join('\n');
   const docs = readFileSync(new URL('../documents.js', import.meta.url), 'utf8');
   const css = readFileSync(new URL('../documents.css', import.meta.url), 'utf8');
   assert.match(html, /lesson-documents\.js/);

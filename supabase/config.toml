@@ -1,0 +1,10 @@
+# The database scheduler calls "reminders" without a user, so the platform check
+# is off. The function checks the scheduler token or the signed-in user itself.
+[functions.reminders]
+verify_jwt = false
+
+[functions.tutor]
+verify_jwt = true
+
+[functions.manage-student-account]
+verify_jwt = true

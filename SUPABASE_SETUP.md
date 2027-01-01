@@ -53,6 +53,16 @@ it at any other Supabase project.
    sample rows. If the tables already have data, that sample insert is
    skipped and existing rows are left alone.
 
+   Then run these files from `supabase/migrations/`, in this order:
+   - `20270102100000_school_records.sql`: lesson plans, work handed in, marks,
+     skills, courses, training, goals, settings, reminders and the tutor.
+     Marks, skills, courses and lesson plans can only be changed by a manager.
+   - `20270102101000_term_lists_2027.sql`: adds a year to old Term One and Term
+     Two lists, and adds the 2027 ones. Nothing is removed.
+
+   `supabase/tests/school_records.sql` checks who can read and change what.
+   Run it on a scratch database only.
+
 ## 3. Create the login accounts
 
 Go to **Authentication > Users** in the dashboard and click **Add user**
@@ -113,7 +123,21 @@ supabase link --project-ref <your-project-ref>
 supabase functions deploy manage-student-account
 ```
 
-Keep `verify_jwt` enabled. The function still checks the manager role
+Deploy the two newer functions the same way:
+
+```bash
+supabase functions deploy tutor
+supabase functions deploy reminders --no-verify-jwt
+```
+
+Then run `supabase/migrations/20270102102000_reminder_schedule.sql`, changing the
+project URL in it if this is not the original project. The push signing key and
+the scheduler token are made on the server and are never shown.
+
+The tutor is off until a manager turns it on and a secret named
+`ANTHROPIC_API_KEY` is added under **Edge Functions > Secrets**.
+
+For `manage-student-account` and `tutor`, keep `verify_jwt` enabled. The function still checks the manager role
 itself after the platform accepts the user JWT.
 
 ## 5. Get your API credentials
@@ -125,10 +149,9 @@ In **Settings > API** in the dashboard, copy:
 Do not commit `.env` files or the service role key. `.gitignore` ignores
 `.env*` and common key filenames.
 
-## 6. Update index.html
+## 6. Update app.js
 
-Open `index.html` in this repo and replace these two placeholders near
-the top of the `<script>` block if you are pointing a new project at the
+Open `app.js` in this repo and replace these two values near the top if you are pointing a new project at the
 app:
 
 ```js

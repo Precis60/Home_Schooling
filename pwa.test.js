@@ -14,7 +14,7 @@ const sandbox = {
   },
   caches: {
     open() { return Promise.resolve({ put() { return Promise.resolve(); }, match() { return Promise.resolve(undefined); } }); },
-    keys() { return Promise.resolve(['home-schooling-shell-v0', 'home-schooling-shell-v1', 'other-cache']); },
+    keys() { return Promise.resolve(['home-schooling-shell-v1', 'home-schooling-shell-v2', 'other-cache']); },
     delete(key) { deletedCaches.push(key); return Promise.resolve(true); },
     match() { return Promise.resolve(undefined); },
   },
@@ -40,9 +40,12 @@ test('precache is same-origin static shell only', () => {
   assert.ok(urls.includes('./index.html'));
   assert.ok(urls.includes('./manifest.webmanifest'));
   assert.ok(urls.includes('./sw.js') === false);
+  // Every script and stylesheet the page loads must be there, or it cannot open offline.
+  const html = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+  for (const [, file] of html.matchAll(/(?:src|rel="stylesheet" href)="([^":]+\.(?:js|css))"/g)) assert.ok(urls.includes('./' + file), file);
   for (const url of urls) {
     assert.equal(url.startsWith('./'), true, url);
-    assert.equal(/supabase|https?:/i.test(url), false, url);
+    assert.equal(/supabase\.co|https?:/i.test(url), false, url);
   }
 });
 
@@ -110,7 +113,7 @@ test('activate drops caches from older versions', async () => {
   let done;
   listeners.activate({ waitUntil(p) { done = p; } });
   await done;
-  assert.deepEqual(deletedCaches.sort(), ['home-schooling-shell-v0', 'other-cache']);
+  assert.deepEqual(deletedCaches.sort(), ['home-schooling-shell-v1', 'other-cache']);
   assert.equal(claim, true);
 });
 
